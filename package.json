@@ -5,15 +5,17 @@
   "description": "一夜狼人（One Night Ultimate Werewolf）H5 项目",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "node --test src/game/__tests__"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "typescript": "~7.1.2",
     "vite": "^8.4.5"
   }
