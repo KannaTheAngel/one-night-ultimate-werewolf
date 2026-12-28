@@ -1,0 +1,20 @@
+{
+  "name": "one-night-ultimate-werewolf",
+  "private": true,
+  "version": "0.1.0",
+  "description": "一夜狼人（One Night Ultimate Werewolf）H5 项目",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  }
+}
