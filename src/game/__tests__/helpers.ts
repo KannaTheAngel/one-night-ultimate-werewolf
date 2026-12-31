@@ -11,6 +11,7 @@ import {
   type GamePhase,
   type GameRuleErrorCode,
   type GameState,
+  type Rng,
   type RoleId,
   type RoleRevealState,
   type VotingState,
@@ -71,9 +72,12 @@ export function findGameWithRoles(
   }, expected.join(','))
 }
 
-export function toVoting(state: RoleRevealState): VotingState {
-  const night = expectPhase(beginNight(state), 'night')
-  const day = expectPhase(advanceNight(night), 'day')
+export function toVoting(
+  state: RoleRevealState,
+  rng: Rng = createSeededRng(1),
+): VotingState {
+  const night = expectPhase(beginNight(state, rng), 'night')
+  const day = expectPhase(advanceNight(night, rng), 'day')
   return expectPhase(beginVoting(day), 'voting')
 }
 

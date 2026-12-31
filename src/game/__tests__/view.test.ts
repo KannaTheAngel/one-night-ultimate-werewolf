@@ -27,6 +27,9 @@ import {
   toVoting,
 } from './helpers.ts'
 
+/** 固定 0.5 的随机源：用于让多个牌局生成相同的公开发言顺序，便于比较视图是否泄露其他信息。 */
+const fixedRng = () => 0.5
+
 const FORBIDDEN_NON_RESULT_KEYS = [
   'cardId',
   'cards',
@@ -101,7 +104,7 @@ test('发牌视图：只知道自己角色和公开座位，2、3 号标明为�
 
 test('狼人视图：同时看得到所有狼人编号，看不到牌堆和完整角色表', () => {
   const game = findGameWithRoles(['werewolf', 'werewolf', 'villager'])
-  const night = beginNight(game)
+  const night = beginNight(game, fixedRng)
   const view = expectNightView(getPlayerView(night, 1))
 
   assert.deepEqual(view.night, {
@@ -130,7 +133,7 @@ test('狼人视图：同时看得到所有狼人编号，看不到牌堆和完�
 
 test('单狼视图：双狼都在场但自己之外没有其他狼人时，只看到空队友列表', () => {
   const game = findGameWithRoles(['werewolf', 'villager', 'villager'])
-  const night = expectPhase(beginNight(game), 'night')
+  const night = expectPhase(beginNight(game, fixedRng), 'night')
   const view = expectNightView(getPlayerView(night, 1))
 
   assert.deepEqual(view.night, {
@@ -143,7 +146,7 @@ test('单狼视图：双狼都在场但自己之外没有其他狼人时，只�
 
 test('村民视图：夜晚只看到等待，进入白天后也没有额外私密信息', () => {
   const game = findGameWithRoles(['villager', 'werewolf', 'villager'])
-  const night = expectPhase(beginNight(game), 'night')
+  const night = expectPhase(beginNight(game, fixedRng), 'night')
   const nightView = expectNightView(getPlayerView(night, 1))
   assert.deepEqual(nightView.night, {
     step: 1,
@@ -152,7 +155,7 @@ test('村民视图：夜晚只看到等待，进入白天后也没有额外私�
   })
   assertNonResultViewSafe(nightView, game)
 
-  const day = expectPhase(advanceNight(night), 'day')
+  const day = expectPhase(advanceNight(night, fixedRng), 'day')
   const dayView = getPlayerView(day, 1)
   assert.equal(dayView.phase, 'day')
   assertNonResultViewSafe(dayView, game)
@@ -167,7 +170,7 @@ test('遍历多个种子：1 号在发牌、夜晚、白天的视图都只包含
     assert.equal(roleView.yourRole, roleOfSeat(game, 1))
     assertNonResultViewSafe(roleView, game)
 
-    const nightState = expectPhase(beginNight(game), 'night')
+    const nightState = expectPhase(beginNight(game, fixedRng), 'night')
     const nightView = expectNightView(getPlayerView(nightState, 1))
     assert.equal(nightView.night.step, 1)
     assert.equal(nightView.night.totalSteps, 1)
@@ -193,7 +196,7 @@ test('遍历多个种子：1 号在发牌、夜晚、白天的视图都只包含
       assert.deepEqual(nightView.night.perspective, { kind: 'waiting' })
     }
 
-    const dayView = getPlayerView(advanceNight(nightState), 1)
+    const dayView = getPlayerView(advanceNight(nightState, fixedRng), 1)
     assert.equal(dayView.phase, 'day')
     assertNonResultViewSafe(dayView, game)
   }
@@ -210,8 +213,8 @@ test('1 号是村民时，不同的电脑身份与底牌布局产生的结算前
     const game = createGame(createSeededRng(seed))
     if (roleOfSeat(game, 1) !== 'villager') continue
 
-    const night = expectPhase(beginNight(game), 'night')
-    const day = expectPhase(advanceNight(night), 'day')
+    const night = expectPhase(beginNight(game, fixedRng), 'night')
+    const day = expectPhase(advanceNight(night, fixedRng), 'day')
     const voting = expectPhase(beginVoting(day), 'voting')
     snapshots.push(
       JSON.stringify([
@@ -238,8 +241,8 @@ test('1 号是单狼时，不同的底牌位置与牌面不会改变结算前视
     if (roleOfSeat(game, 1) !== 'werewolf') continue
     if (roleOfSeat(game, 2) !== 'villager' || roleOfSeat(game, 3) !== 'villager') continue
 
-    const night = expectPhase(beginNight(game), 'night')
-    const day = expectPhase(advanceNight(night), 'day')
+    const night = expectPhase(beginNight(game, fixedRng), 'night')
+    const day = expectPhase(advanceNight(night, fixedRng), 'day')
     const voting = expectPhase(beginVoting(day), 'voting')
     const nightView = expectNightView(getPlayerView(night, 1))
     assert.deepEqual(nightView.night.perspective, {

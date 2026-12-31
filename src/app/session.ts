@@ -100,7 +100,7 @@ export function createGameSession(options: GameSessionOptions): GameSession {
       return
     }
     const previousState = state
-    const next = catchUpNight({ state, stepEndsAt }, clock.now(), durationOf)
+    const next = catchUpNight({ state, stepEndsAt }, clock.now(), durationOf, options.rng)
     state = next.state
     stepEndsAt = next.stepEndsAt
     armTimer()
@@ -132,7 +132,7 @@ export function createGameSession(options: GameSessionOptions): GameSession {
 
   function beginNight(): void {
     assertActive()
-    const next = engineBeginNight(requireState())
+    const next = engineBeginNight(requireState(), options.rng)
     clearTimer()
     if (next.phase === 'night') {
       const schedule = startNightSchedule(next, clock.now(), durationOf)

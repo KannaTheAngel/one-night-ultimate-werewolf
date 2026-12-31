@@ -49,11 +49,11 @@ test('自动连玩多局：阶段顺序、计票、胜负与公开底牌始终�
     ).length
     assert.ok(wolvesAmongPlayers >= 1)
 
-    const night = expectPhase(beginNight(game), 'night')
+    const night = expectPhase(beginNight(game, rng), 'night')
     assert.equal(night.nightSteps.length, 1)
     assert.equal(night.nightSteps[0].role, 'werewolf')
 
-    const day = expectPhase(advanceNight(night), 'day')
+    const day = expectPhase(advanceNight(night, rng), 'day')
     const voting = expectPhase(beginVoting(day), 'voting')
 
     // 玩家 1 随机选一个合法候选人；电脑也各自随机投票。

@@ -1,6 +1,7 @@
 import type { NightCountdownView, SessionSnapshot } from '../app/index.ts'
 import type { DayPlayerView, NightPlayerView, RoleRevealView, SeatId } from '../game/index.ts'
 import { renderScreen } from './layout.ts'
+import { renderHiddenDeck } from './renderDeck.ts'
 import { renderResult } from './renderResult.ts'
 import { renderVoting } from './renderVoting.ts'
 import { renderRoleCard } from './roleCard.ts'
@@ -140,6 +141,9 @@ function renderDay(view: DayPlayerView): string {
     })
     .join('\n      ')
 
+  const directionLabel = view.speech.direction === 'clockwise' ? '顺时针' : '逆时针'
+  const speechOrder = view.speech.order.map((seat) => `${seat} 号`).join(' → ')
+
   return renderScreen(
     'day',
     `
@@ -147,7 +151,12 @@ function renderDay(view: DayPlayerView): string {
     <div class="dawn" aria-hidden="true"></div>
     <h1 class="screen-title">天亮了</h1>
     <p class="screen-copy">夜晚已经结束。和玩家们讨论昨晚的线索，准备投票。</p>
+    <div class="speech-banner" aria-label="发言顺序">
+      <p class="speech-banner__headline">从 ${view.speech.startSeat} 号开始${directionLabel}发言</p>
+      <p class="speech-banner__order">发言顺序：${speechOrder}</p>
+    </div>
     <div class="seat-grid" aria-label="在场玩家">${seats}</div>
+    ${renderHiddenDeck()}
     <div class="actions">
       <button class="btn btn--primary" type="button" data-action="beginVoting">进入投票</button>
       <p class="hint">每人一票，不能投给自己，也不能改票。</p>
