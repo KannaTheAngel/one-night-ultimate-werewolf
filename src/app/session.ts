@@ -2,6 +2,9 @@ import {
   GameRuleError,
   HUMAN_SEAT,
   beginNight as engineBeginNight,
+  beginVoting as engineBeginVoting,
+  castComputerVotes,
+  castVote,
   createGame,
   getPlayerView,
   type GameState,
@@ -40,6 +43,10 @@ export interface GameSession {
   startNewGame(): void
   /** 结束查看身份进入夜晚；夜晚由倒计时自动推进，不需要玩家点击。 */
   beginNight(): void
+  /** 白天讨论结束进入投票；电脑玩家立即在合法候选人中随机完成投票，界面只能看到票数。 */
+  beginVoting(): void
+  /** 1 号玩家提交一票；收齐所有票后自动进入结算，不能改票。 */
+  castHumanVote(target: number): void
   /** 页面切回前台等时钟恢复场景下调用，按流逝时间补齐夜晚进度。 */
   syncNightClock(): void
   dispose(): void
@@ -108,6 +115,13 @@ export function createGameSession(options: GameSessionOptions): GameSession {
     }
   }
 
+  function requireState(): GameState {
+    if (state === null) {
+      throw new GameRuleError('WRONG_PHASE', '请先开始一局游戏')
+    }
+    return state
+  }
+
   function startNewGame(): void {
     assertActive()
     clearTimer()
@@ -118,10 +132,7 @@ export function createGameSession(options: GameSessionOptions): GameSession {
 
   function beginNight(): void {
     assertActive()
-    if (state === null) {
-      throw new GameRuleError('WRONG_PHASE', '请先开始一局游戏')
-    }
-    const next = engineBeginNight(state)
+    const next = engineBeginNight(requireState())
     clearTimer()
     if (next.phase === 'night') {
       const schedule = startNightSchedule(next, clock.now(), durationOf)
@@ -132,6 +143,22 @@ export function createGameSession(options: GameSessionOptions): GameSession {
       state = next
       stepEndsAt = null
     }
+    emit()
+  }
+
+  function beginVoting(): void {
+    assertActive()
+    const voting = engineBeginVoting(requireState())
+    clearTimer()
+    stepEndsAt = null
+    // 电脑玩家先完成随机投票；个人视图只公开已投票人数，不公开具体选择。
+    state = castComputerVotes(voting, options.rng)
+    emit()
+  }
+
+  function castHumanVote(target: number): void {
+    assertActive()
+    state = castVote(requireState(), HUMAN_SEAT, target)
     emit()
   }
 
@@ -175,6 +202,8 @@ export function createGameSession(options: GameSessionOptions): GameSession {
     subscribe,
     startNewGame,
     beginNight,
+    beginVoting,
+    castHumanVote,
     syncNightClock,
     dispose,
   }

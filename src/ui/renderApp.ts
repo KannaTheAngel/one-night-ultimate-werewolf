@@ -1,20 +1,10 @@
 import type { NightCountdownView, SessionSnapshot } from '../app/index.ts'
 import type { DayPlayerView, NightPlayerView, RoleRevealView, SeatId } from '../game/index.ts'
+import { renderScreen } from './layout.ts'
+import { renderResult } from './renderResult.ts'
+import { renderVoting } from './renderVoting.ts'
 import { renderRoleCard } from './roleCard.ts'
 import { ROLE_PRESENTATIONS } from './rolePresentation.ts'
-
-const FOOTER = `<footer class="footer">
-    <p class="footer__name">One Night Ultimate Werewolf</p>
-    <p class="footer__meta">H5 · 第二步 · 01</p>
-  </footer>`
-
-function renderScreen(phase: string, main: string): string {
-  return `<section class="screen screen--${phase}" data-phase="${phase}">
-  <div class="screen__main">${main}
-  </div>
-  ${FOOTER}
-</section>`
-}
 
 /** 倒计时显示：向上取到 0.1 秒，避免提前显示 0.0。 */
 export function formatCountdown(remainingMs: number): string {
@@ -159,24 +149,17 @@ function renderDay(view: DayPlayerView): string {
     <p class="screen-copy">夜晚已经结束。和玩家们讨论昨晚的线索，准备投票。</p>
     <div class="seat-grid" aria-label="在场玩家">${seats}</div>
     <div class="actions">
-      <button class="btn btn--primary" type="button" disabled>进入投票（下一步开放）</button>
-      <p class="hint">投票与结算将在第三步接入。</p>
+      <button class="btn btn--primary" type="button" data-action="beginVoting">进入投票</button>
+      <p class="hint">每人一票，不能投给自己，也不能改票。</p>
     </div>`,
   )
 }
 
-function renderComingSoon(phase: string): string {
-  return renderScreen(
-    phase,
-    `
-    <p class="eyebrow">敬请期待</p>
-    <h1 class="screen-title">界面建设中</h1>
-    <p class="screen-copy">当前阶段将在后续步骤接入。</p>`,
-  )
-}
-
-/** 把会话快照渲染成页面 HTML；只使用 PlayerView 与倒计时，不接触完整牌局真相。 */
-export function renderApp(snapshot: SessionSnapshot): string {
+/**
+ * 把会话快照渲染成页面 HTML；只使用 PlayerView 与倒计时，不接触完整牌局真相。
+ * selectedVote 是投票页当前选中的候选人（纯界面状态，不进入游戏状态）。
+ */
+export function renderApp(snapshot: SessionSnapshot, selectedVote: SeatId | null = null): string {
   const { view, night } = snapshot
   if (view === null) return renderStart()
   switch (view.phase) {
@@ -187,7 +170,8 @@ export function renderApp(snapshot: SessionSnapshot): string {
     case 'day':
       return renderDay(view)
     case 'voting':
+      return renderVoting(view, selectedVote)
     case 'result':
-      return renderComingSoon(view.phase)
+      return renderResult(view)
   }
 }

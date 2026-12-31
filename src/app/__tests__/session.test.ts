@@ -6,6 +6,7 @@ import {
   createGame,
   createSeededRng,
   roleOfSeat,
+  type GameRuleErrorCode,
   type NightState,
   type RoleId,
   type RoleRevealState,
@@ -25,6 +26,13 @@ function findSeedFor(predicate: (game: RoleRevealState) => boolean, label: strin
     if (predicate(game)) return seed
   }
   throw new Error(`找不到满足条件的种子：${label}`)
+}
+
+function expectRuleError(action: () => unknown, code: GameRuleErrorCode): void {
+  assert.throws(
+    action,
+    (error: unknown) => error instanceof GameRuleError && error.code === code,
+  )
 }
 
 const wolfWithTeammateSeed = findSeedFor(
@@ -283,5 +291,131 @@ test('会话快照只包含个人视图与倒计时，不携带牌 ID、底牌�
   const dayText = JSON.stringify(day)
   assert.equal(dayText.includes('card-'), false)
   assert.equal(dayText.includes('werewolf'), false)
+
+  session.beginVoting()
+  const voting = session.getScreen()
+  assert.equal(voting.view?.phase, 'voting')
+  const votingText = JSON.stringify(voting)
+  assert.equal(votingText.includes('card-'), false)
+  assert.equal(votingText.includes('werewolf'), false)
+  assert.equal(votingText.includes('"ballots"'), false)
+  assert.equal(votingText.includes('"target"'), false)
+
+  session.castHumanVote(2)
+  const result = session.getScreen()
+  assert.equal(result.view?.phase, 'result')
+  assert.equal(JSON.stringify(result).includes('werewolf'), true)
+  session.dispose()
+})
+
+test('后半程流程：天亮进入投票，电脑先投票但选择不可见，人类确认后自动结算', () => {
+  const clock = createFakeClock(0)
+  const session = createGameSession({ rng: createSeededRng(wolfWithTeammateSeed), clock })
+  const phases: string[] = []
+  session.subscribe(() => {
+    const view = session.getScreen().view
+    phases.push(view ? view.phase : 'idle')
+  })
+
+  session.startNewGame()
+  session.beginNight()
+  clock.advance(8000)
+  assert.equal(session.getScreen().view?.phase, 'day')
+
+  session.beginVoting()
+  const votingScreen = session.getScreen()
+  assert.equal(votingScreen.view?.phase, 'voting')
+  if (votingScreen.view?.phase !== 'voting') throw new Error('期望投票视图')
+  assert.equal(votingScreen.night, null)
+  assert.deepEqual(votingScreen.view.voting, {
+    candidates: [2, 3],
+    hasVoted: false,
+    yourVote: null,
+    votedCount: 2,
+    totalVoters: 3,
+  })
+  const votingText = JSON.stringify(votingScreen)
+  assert.equal(votingText.includes('"ballots"'), false)
+  assert.equal(votingText.includes('"target"'), false)
+  assert.equal(clock.pendingCount(), 0)
+
+  session.castHumanVote(2)
+  const resultScreen = session.getScreen()
+  assert.equal(resultScreen.view?.phase, 'result')
+  if (resultScreen.view?.phase !== 'result') throw new Error('期望结算视图')
+  assert.equal(resultScreen.night, null)
+  const { result } = resultScreen.view
+  assert.equal(result.ballots.length, 3)
+  assert.deepEqual(
+    result.ballots.find((ballot) => ballot.voter === 1),
+    { voter: 1, target: 2 },
+  )
+  for (const ballot of result.ballots) {
+    assert.notEqual(ballot.voter, ballot.target)
+  }
+  assert.equal(result.seats.length, 3)
+  assert.equal(result.deck.length, 3)
+  assert.equal(clock.pendingCount(), 0)
+  assert.deepEqual(phases, ['roleReveal', 'night', 'day', 'voting', 'result'])
+  session.dispose()
+})
+
+test('投票只接受合法操作：阶段保护、不能自投、不能投不存在的人、结算后不能再投', () => {
+  const clock = createFakeClock(0)
+  const session = createGameSession({ rng: createSeededRng(1), clock })
+
+  expectRuleError(() => session.beginVoting(), 'WRONG_PHASE')
+  expectRuleError(() => session.castHumanVote(2), 'WRONG_PHASE')
+
+  session.startNewGame()
+  expectRuleError(() => session.beginVoting(), 'WRONG_PHASE')
+  expectRuleError(() => session.castHumanVote(2), 'WRONG_PHASE')
+
+  session.beginNight()
+  expectRuleError(() => session.beginVoting(), 'WRONG_PHASE')
+  expectRuleError(() => session.castHumanVote(2), 'WRONG_PHASE')
+
+  clock.advance(8000)
+  session.beginVoting()
+  expectRuleError(() => session.castHumanVote(1), 'SELF_VOTE')
+  expectRuleError(() => session.castHumanVote(0), 'INVALID_VOTE_TARGET')
+  expectRuleError(() => session.castHumanVote(4), 'INVALID_VOTE_TARGET')
+
+  // 失败的投票不会改变投票阶段，也不会泄露电脑选票。
+  const afterFailedVotes = session.getScreen()
+  if (afterFailedVotes.view?.phase !== 'voting') throw new Error('期望仍在投票阶段')
+  assert.equal(afterFailedVotes.view.voting.hasVoted, false)
+  assert.equal(afterFailedVotes.view.voting.votedCount, 2)
+
+  session.castHumanVote(3)
+  assert.equal(session.getScreen().view?.phase, 'result')
+  expectRuleError(() => session.castHumanVote(2), 'WRONG_PHASE')
+  expectRuleError(() => session.beginVoting(), 'WRONG_PHASE')
+  session.dispose()
+})
+
+test('结算后可以再来一局：回到查看身份并重新走完整个流程', () => {
+  const clock = createFakeClock(0)
+  const session = createGameSession({ rng: createSeededRng(wolfWithTeammateSeed), clock })
+  session.startNewGame()
+  session.beginNight()
+  clock.advance(8000)
+  session.beginVoting()
+  session.castHumanVote(2)
+  assert.equal(session.getScreen().view?.phase, 'result')
+
+  session.startNewGame()
+  const restarted = session.getScreen()
+  assert.equal(restarted.view?.phase, 'roleReveal')
+  assert.equal(restarted.night, null)
+  assert.equal(clock.pendingCount(), 0)
+
+  session.beginNight()
+  clock.advance(8000)
+  assert.equal(session.getScreen().view?.phase, 'day')
+  session.beginVoting()
+  session.castHumanVote(3)
+  assert.equal(session.getScreen().view?.phase, 'result')
+  assert.equal(clock.pendingCount(), 0)
   session.dispose()
 })

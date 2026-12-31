@@ -4,7 +4,7 @@
 
 An H5 project built from scratch: first make the rules core and player views solid, then connect the UI, and finally move toward online multiplayer.
 
-> Current stage: Step 2 (first-half UI for Player 1) is complete: Start → View Role → Night with automatic countdown → Daybreak. The voting, result, and play-again screens are not wired up yet.
+> Current stage: Step 3 (second-half UI for Player 1) is complete: a single-player 3-player game can now be played end to end, from Start to Result and Play Again.
 
 ## Current Rules (First Version)
 
@@ -69,21 +69,24 @@ Key design:
 - **Roles belong to cards**: Card identities are fixed; players are just seats holding cards. Adding swap-style roles later won't require rewriting the deal logic.
 - **Reproducible**: `createSeededRng(seed)` can be injected for shuffling and computer voting; each call to `createGame(rng)` reshuffles, directly supporting "Play Again".
 
-## UI Layer (Step 2)
+## UI Layer (Steps 2 & 3)
 
-The first-half UI is wired to the rules core. The entry point is `src/main.ts`, which renders four screens based on `view.phase`: Start, View Role, Night, and Daybreak.
+The full game UI is wired to the rules core. The entry point is `src/main.ts`, which renders six screens based on `view.phase`: Start, View Role, Night, Daybreak, Voting, and Result.
 
 ```text
 src/app/                        # App layer: holds the full game, exposes only player views to the UI
 ├─ nightClock.ts                # Night step durations, deadlines, elapsed-time catch-up (pure logic)
-├─ session.ts                   # Session controller: GameState + Rng + countdown scheduling
+├─ session.ts                   # Session controller: GameState + Rng + flow actions and countdown scheduling
 ├─ index.ts
 └─ __tests__/
 
 src/ui/                         # Render layer: receives only SessionSnapshot, renders HTML strings
+├─ layout.ts                    # Screen shell and footer
 ├─ rolePresentation.ts          # Role copy and replaceable artUrl (currently null → text placeholder)
 ├─ roleCard.ts                  # Role card: shows an image if artUrl is set, otherwise "role name + skill text"
-├─ renderApp.ts                 # Start, View Role, Night, Daybreak, and pure countdown formatting
+├─ renderApp.ts                 # Routing, Start, View Role, Night, Daybreak, and countdown formatting
+├─ renderVoting.ts              # Voting: progress, candidate seats, selection state, confirm button
+├─ renderResult.ts              # Result: winner banner, roles and votes, ballot details, deck cards
 ├─ updateNightTimer.ts          # Updates only the countdown area every 100ms without re-rendering the page
 ├─ html.ts
 └─ __tests__/
@@ -95,8 +98,9 @@ Key design:
 - **Night advances automatically by countdown**: `src/app` sets a deadline for each night step and calls `advanceNight` automatically when it expires. There is no "Continue" button, so players cannot leak their identity by tapping. The Werewolf step is 8 seconds in the first version (override with `nightDurations` when creating the session).
 - **Catch-up after backgrounding**: Timers can be throttled in the background on mobile; when the page becomes visible again, `syncNightClock()` uses elapsed time to jump directly to the correct step or Daybreak.
 - **Testable timing**: Clock and scheduler are injected via `Clock`; tests use a fake clock to verify deadline advancement, sequential multi-step countdowns, timer cleanup on restart, and background catch-up.
+- **Voting does not leak choices**: When voting begins, computer players finish their random votes among legal candidates using the existing engine function; the UI only shows "2 / 3 voted" and never reveals anyone's choice. The player selects a candidate and then presses "Confirm Vote"; the result appears immediately and votes cannot be changed.
+- **Full reveal at Result**: The result screen shows the winner and reason, every seat's role and votes received (with the top-voted seats marked), ballot details sorted by seat number, and the A/B/C deck cards. "Play Again" reshuffles and returns to View Role.
 - **Replaceable art**: Role cards currently use text placeholders for Werewolf / Villager. When art is ready, put images under `public/` and set `artUrl` in `rolePresentation.ts`; no rendering logic changes are needed.
-- **Daybreak placeholder**: Only public seats are shown; the vote button is disabled until Step 3.
 
 ## Project Structure
 
@@ -120,7 +124,7 @@ one-night-ultimate-werewolf/
 
 ## Versioning
 
-- The main branch is `main`, and changes are merged via PR; `CODEOWNERS` requires approval from the repository owner.
+- The main branch is `main`; branch protection requires changes to be merged via PR and prevents bypassing it. As a solo maintainer, you self-review and merge your own PRs.
 - `node_modules/` and `dist/` are local generated content, ignored by `.gitignore` and not committed.
 - Commit `package.json` and `package-lock.json` together to keep dependency versions reproducible.
 - Keep commit messages short and clear, e.g. `feat: add player cards`, `docs: update rules`, `fix: fix voting bug`.
@@ -129,5 +133,5 @@ one-night-ultimate-werewolf/
 
 - [x] Step 1: Game engine core and Player 1's view
 - [x] Step 2: First-half UI for Player 1 (Start → View Role → Night with auto countdown → Daybreak)
-- [ ] Step 3: Second-half UI (voting, computer votes, result, play again)
+- [x] Step 3: Second-half UI (voting, computer votes, result, play again)
 - [ ] Later: local server, join by QR code, multi-phone sync, more roles
