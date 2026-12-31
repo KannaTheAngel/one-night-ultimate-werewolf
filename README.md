@@ -1,5 +1,7 @@
 # 一夜狼人 · One Night Ultimate Werewolf
 
+**简体中文** · [English](./README.en.md)
+
 一个从零开始的 H5 项目：先把规则内核和个人视图做扎实，再接入界面，最后走向多人联机。
 
 > 当前阶段：第二步（1 号玩家前半程界面）已完成：开始 → 查看身份 → 夜晚自动倒计时 → 天亮。投票、结算与再来一局界面尚未接入。
@@ -18,10 +20,10 @@
 
 - [Vite 8](https://vite.dev/)：开发服务器与构建
 - [TypeScript 7](https://www.typescriptlang.org/)：带类型的 JavaScript
-- 原生 HTML / CSS：移动端优先的页面（目前仍是占位首页）
+- 原生 HTML / CSS：移动端优先的游戏界面（HTML 字符串渲染 + CSS）
 - Node.js 内置测试运行器：直接运行 `.test.ts` 测试文件
 
-暂时保持轻量，不绑定 UI 框架；等界面阶段再按需要决定。
+暂时保持轻量，不绑定 UI 框架。
 
 ## 快速开始
 
@@ -111,6 +113,8 @@ one-night-ultimate-werewolf/
 ├─ index.html                # 页面外壳与夜空背景
 ├─ package.json              # 项目信息与脚本
 ├─ package-lock.json         # 锁定依赖版本（提交到 Git）
+├─ README.md                 # 中文说明
+├─ README.en.md              # English README
 └─ tsconfig.json             # TypeScript 配置
 ```
 
