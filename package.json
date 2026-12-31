@@ -12,7 +12,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
-    "test": "node --test src/game/__tests__"
+    "test": "node --test src/game/__tests__ src/app/__tests__ src/ui/__tests__"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

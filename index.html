@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#04060f" />
     <meta
       name="description"
-      content="一夜狼人（One Night Ultimate Werewolf）的 H5 项目起点。项目骨架已就绪，游戏规则与玩法将在后续讨论。"
+      content="一夜狼人（One Night Ultimate Werewolf）H5 单机版：3 人局，1 位真人玩家与 2 位电脑玩家，在夜晚与白天之间找出狼人。"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>一夜狼人 · One Night Ultimate Werewolf</title>
@@ -28,39 +28,7 @@
         <span class="star" style="--x: 92%; --y: 82%; --size: 2px; --delay: -2.4s; --duration: 4.9s"></span>
       </div>
 
-      <main class="stage">
-        <header class="hero">
-          <p class="eyebrow">H5 STARTER · NIGHT 01</p>
-          <div class="moon" aria-hidden="true">
-            <span class="moon__body"></span>
-          </div>
-          <h1 class="title">
-            <span class="title__cn">一夜狼人</span>
-            <span class="title__en" lang="en">One Night Ultimate Werewolf</span>
-          </h1>
-        </header>
-
-        <section class="status" aria-label="项目状态">
-          <p class="status__badge">
-            <span class="status__dot" aria-hidden="true"></span>
-            项目骨架已就绪
-          </p>
-          <p class="status__copy">
-            夜幕已经降临，故事还未开始。<br />
-            游戏规则与玩法，等我们一起讨论。
-          </p>
-          <ul class="tags" aria-label="当前技术栈">
-            <li>Vite 8</li>
-            <li>TypeScript 7</li>
-            <li>Mobile First</li>
-          </ul>
-        </section>
-
-        <footer class="footer">
-          <p class="footer__name">One Night Ultimate Werewolf</p>
-          <p class="footer__meta">H5 · v0.1.0 · 01</p>
-        </footer>
-      </main>
+      <main class="stage" id="stage" aria-label="游戏界面"></main>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
