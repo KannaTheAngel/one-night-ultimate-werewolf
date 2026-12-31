@@ -1,3 +1,4 @@
+import { buildDaySpeech } from './day.ts'
 import { dealWithAtLeastOneWerewolf } from './deal.ts'
 import { GameRuleError } from './errors.ts'
 import { buildNightSteps } from './night.ts'
@@ -42,6 +43,10 @@ function snapshotOf(state: GameState): GameSnapshot {
   return { cards: state.cards, players: state.players, deck: state.deck }
 }
 
+function enterDay(snapshot: GameSnapshot, rng: Rng): DayState {
+  return { ...snapshot, phase: 'day', speech: buildDaySpeech(rng) }
+}
+
 /** 开始新的一局：洗牌并发给 1~3 号玩家与牌堆 A/B/C。 */
 export function createGame(rng: Rng): RoleRevealState {
   const deal = dealWithAtLeastOneWerewolf(rng)
@@ -54,13 +59,12 @@ export function createGame(rng: Rng): RoleRevealState {
 }
 
 /** 结束查看身份，进入夜晚。夜间步骤按角色定义生成，不按座位遍历。 */
-export function beginNight(state: GameState): GameState {
+export function beginNight(state: GameState, rng: Rng): GameState {
   assertPhase(state, 'roleReveal', '进入夜晚')
   const snapshot = snapshotOf(state)
   const nightSteps = buildNightSteps(snapshot)
   if (nightSteps.length === 0) {
-    const day: DayState = { ...snapshot, phase: 'day' }
-    return day
+    return enterDay(snapshot, rng)
   }
   const night: NightState = {
     ...snapshot,
@@ -71,13 +75,12 @@ export function beginNight(state: GameState): GameState {
   return night
 }
 
-/** 完成当前夜间步骤并进入下一步；最后一步结束后进入白天。 */
-export function advanceNight(state: GameState): GameState {
+/** 完成当前夜间步骤并进入下一步；最后一步结束后进入白天并随机决定发言顺序。 */
+export function advanceNight(state: GameState, rng: Rng): GameState {
   assertPhase(state, 'night', '推进夜晚')
   const nextStepIndex = state.currentStepIndex + 1
   if (nextStepIndex >= state.nightSteps.length) {
-    const day: DayState = { ...snapshotOf(state), phase: 'day' }
-    return day
+    return enterDay(snapshotOf(state), rng)
   }
   const night: NightState = { ...state, currentStepIndex: nextStepIndex }
   return night

@@ -127,7 +127,8 @@ test('单狼夜晚同样自动推进，倒计时不依赖玩家点击', () => {
 
 test('多个夜间步骤按顺序各自倒计时，全部结束才进入白天', () => {
   const base = createGame(createSeededRng(1))
-  const firstNight = beginNight(base)
+  const rng = createSeededRng(123)
+  const firstNight = beginNight(base, rng)
   if (firstNight.phase !== 'night') throw new Error('期望夜晚状态')
   const multiStepNight: NightState = {
     ...firstNight,
@@ -143,29 +144,36 @@ test('多个夜间步骤按顺序各自倒计时，全部结束才进入白天',
   let schedule = startNightSchedule(multiStepNight, 1000, durationOf)
   assert.equal(schedule.stepEndsAt, 6000)
 
-  schedule = catchUpNight(schedule, 5999, durationOf)
+  schedule = catchUpNight(schedule, 5999, durationOf, rng)
   assert.equal(schedule.state.phase, 'night')
   assert.equal(schedule.stepEndsAt, 6000)
 
-  schedule = catchUpNight(schedule, 6000, durationOf)
+  schedule = catchUpNight(schedule, 6000, durationOf, rng)
   if (schedule.state.phase !== 'night') throw new Error('期望仍在夜晚')
   assert.equal(schedule.state.currentStepIndex, 1)
   assert.equal(schedule.stepEndsAt, 11000)
 
-  schedule = catchUpNight(schedule, 10999, durationOf)
+  schedule = catchUpNight(schedule, 10999, durationOf, rng)
   assert.equal(schedule.state.phase, 'night')
   assert.equal(schedule.stepEndsAt, 11000)
 
-  schedule = catchUpNight(schedule, 11000, durationOf)
+  schedule = catchUpNight(schedule, 11000, durationOf, rng)
   assert.equal(schedule.state.phase, 'day')
+  if (schedule.state.phase !== 'day') throw new Error('期望进入白天')
+  assert.equal(schedule.state.speech.order.length, 3)
   assert.equal(schedule.stepEndsAt, null)
 
-  schedule = catchUpNight(schedule, 100000, durationOf)
+  schedule = catchUpNight(schedule, 100000, durationOf, rng)
   assert.equal(schedule.state.phase, 'day')
   assert.equal(schedule.stepEndsAt, null)
 
   // 页面被切后台很久后再回来：直接跳过已经结束的所有步骤。
-  const late = catchUpNight(startNightSchedule(multiStepNight, 1000, durationOf), 100000, durationOf)
+  const late = catchUpNight(
+    startNightSchedule(multiStepNight, 1000, durationOf),
+    100000,
+    durationOf,
+    createSeededRng(123),
+  )
   assert.equal(late.state.phase, 'day')
   assert.equal(late.stepEndsAt, null)
 })
@@ -320,7 +328,10 @@ test('后半程流程：天亮进入投票，电脑先投票但选择不可见�
   session.startNewGame()
   session.beginNight()
   clock.advance(8000)
-  assert.equal(session.getScreen().view?.phase, 'day')
+  const dayScreen = session.getScreen()
+  if (dayScreen.view?.phase !== 'day') throw new Error('期望白天视图')
+  assert.equal(dayScreen.view.speech.order.length, 3)
+  assert.equal(dayScreen.view.speech.order[0], dayScreen.view.speech.startSeat)
 
   session.beginVoting()
   const votingScreen = session.getScreen()

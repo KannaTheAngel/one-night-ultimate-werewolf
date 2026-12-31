@@ -1,5 +1,6 @@
-import type { ResultPlayerView, SeatId } from '../game/index.ts'
+import { ROLE_DEFINITIONS, type ResultPlayerView, type SeatId } from '../game/index.ts'
 import { renderScreen } from './layout.ts'
+import { renderRevealedDeck } from './renderDeck.ts'
 import { ROLE_PRESENTATIONS } from './rolePresentation.ts'
 
 function reasonCopy(view: ResultPlayerView): string {
@@ -23,7 +24,7 @@ function renderSeatReveal(view: ResultPlayerView): string {
       const top = topSeats.has(revealed.seat)
       const who = revealed.controller === 'human' ? '你' : '电脑'
       const badge = top ? '<span class="reveal-card__badge">最高票</span>' : ''
-      return `<article class="reveal-card reveal-card--${presentation.tone}${top ? ' reveal-card--top' : ''}" aria-label="${revealed.seat} 号，${who}，${presentation.name}，${revealed.votesReceived} 票${top ? '，最高票' : ''}">
+      return `<article class="reveal-card reveal-card--seat reveal-card--${presentation.tone}${top ? ' reveal-card--top' : ''}" aria-label="${revealed.seat} 号，${who}，${presentation.name}，${revealed.votesReceived} 票${top ? '，最高票' : ''}">
         ${badge}
         <div class="reveal-card__head">
           <span class="reveal-card__seat">${revealed.seat} 号</span>
@@ -51,32 +52,21 @@ function renderBallots(view: ResultPlayerView): string {
     .join('\n      ')
 }
 
-function renderDeck(view: ResultPlayerView): string {
-  return view.result.deck
-    .map((card) => {
-      const presentation = ROLE_PRESENTATIONS[card.role]
-      return `<div class="deck-card deck-card--${presentation.tone}" aria-label="底牌 ${card.slot}，${presentation.name}">
-        <span class="deck-card__slot">${card.slot}</span>
-        <span class="deck-card__role">${presentation.name}</span>
-      </div>`
-    })
-    .join('\n      ')
-}
-
-/** 结算页：公开胜负原因、所有角色与得票、全部选票以及 A/B/C 底牌。 */
+/** 结算页：从查看者自己的身份出发展示个人胜负，再公开所有角色、选票与底牌。 */
 export function renderResult(view: ResultPlayerView): string {
-  const villageWon = view.result.winner === 'village'
-  const bannerClass = villageWon ? 'result-banner--village' : 'result-banner--wolf'
-  const english = villageWon ? 'Village Wins' : 'Werewolves Win'
-  const title = villageWon ? '好人胜利' : '狼人胜利'
+  const viewerTeam = ROLE_DEFINITIONS[view.yourRole].team
+  const viewerWon = viewerTeam === view.result.winner
+  const bannerClass = viewerWon ? 'result-banner--win' : 'result-banner--lose'
+  const personalTitle = viewerWon ? '胜利' : '失败'
+  const objectiveTitle = view.result.winner === 'village' ? '好人胜利' : '狼人胜利'
 
   return renderScreen(
     'result',
     `
     <p class="eyebrow">结算 · 真相揭晓</p>
-    <section class="result-banner ${bannerClass}" aria-label="胜负结果">
-      <p class="result-banner__en" lang="en">${english}</p>
-      <h1 class="result-banner__title">${title}</h1>
+    <section class="result-banner ${bannerClass}" aria-label="个人结果：${personalTitle}，${objectiveTitle}">
+      <h1 class="result-banner__title">${personalTitle}</h1>
+      <p class="result-banner__outcome">${objectiveTitle}</p>
       <p class="result-banner__reason">${reasonCopy(view)}</p>
     </section>
     <section class="result-section" aria-label="各人身份与得票">
@@ -93,9 +83,7 @@ export function renderResult(view: ResultPlayerView): string {
     </section>
     <section class="result-section" aria-label="底牌">
       <h2 class="section-title">底牌 A / B / C</h2>
-      <div class="deck-grid">
-      ${renderDeck(view)}
-      </div>
+      ${renderRevealedDeck(view.result.deck)}
     </section>
     <div class="actions">
       <button class="btn btn--primary" type="button" data-action="restart">再来一局</button>

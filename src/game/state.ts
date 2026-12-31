@@ -46,8 +46,18 @@ export interface NightState extends GameSnapshot {
   readonly currentStepIndex: number
 }
 
+export type SpeakingDirection = 'clockwise' | 'counterclockwise'
+
+export interface DaySpeech {
+  readonly startSeat: SeatId
+  readonly direction: SpeakingDirection
+  /** 按发言先后排列的座位顺序。 */
+  readonly order: readonly SeatId[]
+}
+
 export interface DayState extends GameSnapshot {
   readonly phase: 'day'
+  readonly speech: DaySpeech
 }
 
 export interface VotingState extends GameSnapshot {

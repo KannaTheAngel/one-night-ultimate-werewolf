@@ -92,10 +92,11 @@ test('投票只接受合法操作：不能提前投、自投、投不存在的�
 
   expectRuleError(() => castVote(game, 1, 2), 'WRONG_PHASE')
 
-  const night = beginNight(game)
+  const rng = createSeededRng(1)
+  const night = beginNight(game, rng)
   expectRuleError(() => castVote(night, 1, 2), 'WRONG_PHASE')
 
-  const day = advanceNight(night)
+  const day = advanceNight(night, rng)
   expectRuleError(() => castVote(day, 1, 2), 'WRONG_PHASE')
 
   const voting = expectPhase(beginVoting(day), 'voting')
@@ -186,13 +187,14 @@ test('电脑可以先投票；人还没投时保持投票阶段，人投完才�
 })
 
 test('电脑投票只在投票阶段可用', () => {
-  const game = createGame(createSeededRng(3))
+  const rng = createSeededRng(3)
+  const game = createGame(rng)
   expectRuleError(() => castComputerVotes(game, createSeededRng(1)), 'WRONG_PHASE')
 
-  const night = beginNight(game)
+  const night = beginNight(game, rng)
   expectRuleError(() => castComputerVotes(night, createSeededRng(1)), 'WRONG_PHASE')
 
-  const day = advanceNight(night)
+  const day = advanceNight(night, rng)
   expectRuleError(() => castComputerVotes(day, createSeededRng(1)), 'WRONG_PHASE')
 
   const voting = beginVoting(day)
@@ -202,17 +204,18 @@ test('电脑投票只在投票阶段可用', () => {
 })
 
 test('阶段保护：开始投票和推进夜晚都不能跨阶段调用', () => {
-  const game = createGame(createSeededRng(11))
-  const night = expectPhase(beginNight(game), 'night')
-  const day = expectPhase(advanceNight(night), 'day')
+  const rng = createSeededRng(11)
+  const game = createGame(rng)
+  const night = expectPhase(beginNight(game, rng), 'night')
+  const day = expectPhase(advanceNight(night, rng), 'day')
   const voting = expectPhase(beginVoting(day), 'voting')
 
-  expectRuleError(() => beginNight(voting), 'WRONG_PHASE')
-  expectRuleError(() => advanceNight(day), 'WRONG_PHASE')
+  expectRuleError(() => beginNight(voting, rng), 'WRONG_PHASE')
+  expectRuleError(() => advanceNight(day, rng), 'WRONG_PHASE')
   expectRuleError(() => beginVoting(night), 'WRONG_PHASE')
 
   const result: GameState = castBallots(voting, [[1, 2], [2, 1], [3, 1]])
-  expectRuleError(() => beginNight(result), 'WRONG_PHASE')
-  expectRuleError(() => advanceNight(result), 'WRONG_PHASE')
+  expectRuleError(() => beginNight(result, rng), 'WRONG_PHASE')
+  expectRuleError(() => advanceNight(result, rng), 'WRONG_PHASE')
   expectRuleError(() => beginVoting(result), 'WRONG_PHASE')
 })

@@ -7,6 +7,7 @@ import {
   roleOfCard,
   roleOfSeat,
   type Ballot,
+  type DaySpeech,
   type GameState,
   type NightState,
   type PlayerController,
@@ -82,6 +83,8 @@ export interface NightPlayerView extends PlayerViewBase {
 
 export interface DayPlayerView extends PlayerViewBase {
   readonly phase: 'day'
+  /** 公开信息：从哪个座位开始、按什么方向发言。 */
+  readonly speech: DaySpeech
 }
 
 export interface VotingPlayerView extends PlayerViewBase {
@@ -155,7 +158,15 @@ export function getPlayerView(state: GameState, viewerSeat: number): PlayerView 
     }
 
     case 'day':
-      return { ...base, phase: 'day' }
+      return {
+        ...base,
+        phase: 'day',
+        speech: {
+          startSeat: state.speech.startSeat,
+          direction: state.speech.direction,
+          order: [...state.speech.order],
+        },
+      }
 
     case 'voting': {
       const yourBallot = state.ballots.find((ballot) => ballot.voter === viewer)

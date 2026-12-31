@@ -12,7 +12,8 @@ An H5 project built from scratch: first make the rules core and player views sol
 - **Role card pool**: 6 cards = 2 Werewolves + 4 Villagers. After shuffling, each of the 3 players gets 1 card, and deck slots A/B/C each get 1 card.
 - **At least one Werewolf in play**: If both Werewolves land in A/B/C, the entire deck is reshuffled.
 - **Flow**: View Role → Night → Day → Voting → Result.
-- **Night**: Steps are generated in the order defined by roles, not by seat order. The first version only has a Werewolf step: all Werewolves simultaneously see the seat numbers of the other Werewolves; a lone Werewolf sees "no other Werewolf teammates" (cannot inspect the deck yet). Villagers have no night action.
+- **Night**: Steps are generated in the order defined by roles, not by seat order. The first version only has a Werewolf step: all Werewolves simultaneously see the seat numbers of the other Werewolves; a lone Werewolf sees "no other Werewolf teammates" (cannot inspect the deck yet). Villagers have no night action. The page advances automatically on a per-role countdown.
+- **Day speech**: When Day begins, the game randomly picks a starting seat and a direction (clockwise or counterclockwise); the UI shows "Seat X starts speaking clockwise/counterclockwise" along with the full speaking order.
 - **Voting**: One vote per player; no self-votes, no abstentions, no changing votes. Computer players vote randomly among legal candidates only, and their choices are revealed only at the result.
 - **Result**: If the highest-voted player is a Werewolf → Village wins; if the highest-voted player is a Villager or there is a tie → Werewolves win. At the result, all ballots, every player's role, and the A/B/C deck cards are revealed.
 
@@ -53,6 +54,7 @@ src/game/
 ├─ roles.ts        # Role definitions, teams, and the 6-card role pool
 ├─ random.ts       # Injectable random source, seeded RNG, shuffle
 ├─ deal.ts         # Deal to 3 players and A/B/C deck slots; reshuffle if no Werewolf is in play
+├─ day.ts          # Randomize the day speech starting seat, direction, and seat order
 ├─ night.ts        # Build and sort night steps from role definitions
 ├─ voting.ts       # Legal candidates, tally, and winner determination
 ├─ errors.ts       # Rule errors with error codes
@@ -84,9 +86,10 @@ src/ui/                         # Render layer: receives only SessionSnapshot, r
 ├─ layout.ts                    # Screen shell and footer
 ├─ rolePresentation.ts          # Role copy and replaceable artUrl (currently null → text placeholder)
 ├─ roleCard.ts                  # Role card: shows an image if artUrl is set, otherwise "role name + skill text"
-├─ renderApp.ts                 # Routing, Start, View Role, Night, Daybreak, and countdown formatting
-├─ renderVoting.ts              # Voting: progress, candidate seats, selection state, confirm button
-├─ renderResult.ts              # Result: winner banner, roles and votes, ballot details, deck cards
+├─ renderApp.ts                 # Routing, Start, View Role, Night, Daybreak (with speech order), and countdown formatting
+├─ renderDeck.ts                # Deck A/B/C: hidden cards during play, revealed in the same card style at Result
+├─ renderVoting.ts              # Voting: progress, candidate seats, hidden deck cards, selection state, confirm button
+├─ renderResult.ts              # Result: personal outcome by viewer role, roles and votes, ballot details, deck cards
 ├─ updateNightTimer.ts          # Updates only the countdown area every 100ms without re-rendering the page
 ├─ html.ts
 └─ __tests__/
@@ -99,7 +102,8 @@ Key design:
 - **Catch-up after backgrounding**: Timers can be throttled in the background on mobile; when the page becomes visible again, `syncNightClock()` uses elapsed time to jump directly to the correct step or Daybreak.
 - **Testable timing**: Clock and scheduler are injected via `Clock`; tests use a fake clock to verify deadline advancement, sequential multi-step countdowns, timer cleanup on restart, and background catch-up.
 - **Voting does not leak choices**: When voting begins, computer players finish their random votes among legal candidates using the existing engine function; the UI only shows "2 / 3 voted" and never reveals anyone's choice. The player selects a candidate and then presses "Confirm Vote"; the result appears immediately and votes cannot be changed.
-- **Full reveal at Result**: The result screen shows the winner and reason, every seat's role and votes received (with the top-voted seats marked), ballot details sorted by seat number, and the A/B/C deck cards. "Play Again" reshuffles and returns to View Role.
+- **Deck display**: Daybreak and Voting show the three hidden deck cards A/B/C in the same card style as player seats (without revealing their contents); Result reveals them in the same card style.
+- **Full reveal from the viewer's perspective**: Result checks whether the viewer's own team won: a win shows a green victory banner with "Victory" plus "Werewolves Win / Village Wins"; a loss shows a cool-toned banner with "Defeat" plus the objective result. Below it are the reason, every seat's role and votes received (top-voted seats marked), ballot details sorted by seat number, and the A/B/C deck cards. "Play Again" reshuffles and returns to View Role.
 - **Replaceable art**: Role cards currently use text placeholders for Werewolf / Villager. When art is ready, put images under `public/` and set `artUrl` in `rolePresentation.ts`; no rendering logic changes are needed.
 
 ## Project Structure

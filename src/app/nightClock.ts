@@ -3,6 +3,7 @@ import {
   type GameState,
   type NightState,
   type NightStep,
+  type Rng,
   type RoleId,
 } from '../game/index.ts'
 
@@ -77,11 +78,12 @@ export function catchUpNight(
   schedule: NightSchedule,
   now: number,
   durationOf: (role: RoleId) => number,
+  rng: Rng,
 ): NightSchedule {
   let state = schedule.state
   let stepEndsAt = schedule.stepEndsAt
   while (state.phase === 'night' && stepEndsAt !== null && now >= stepEndsAt) {
-    state = advanceNight(state)
+    state = advanceNight(state, rng)
     if (state.phase !== 'night') {
       stepEndsAt = null
       break

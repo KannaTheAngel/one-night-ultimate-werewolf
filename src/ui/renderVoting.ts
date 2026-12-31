@@ -1,5 +1,6 @@
 import type { SeatId, VotingPlayerView } from '../game/index.ts'
 import { renderScreen } from './layout.ts'
+import { renderHiddenDeck } from './renderDeck.ts'
 
 function tagFor(isSelf: boolean, controller: 'human' | 'computer'): string {
   if (isSelf) return '你'
@@ -65,6 +66,7 @@ export function renderVoting(view: VotingPlayerView, selectedVote: SeatId | null
     <p class="screen-copy">选择你要放逐的玩家。每人一票，确认后不可更改。</p>
     ${progress}
     <div class="seat-grid" aria-label="选择投票对象">${seats}</div>
+    ${renderHiddenDeck()}
     <div class="actions">
       <button class="btn btn--primary" type="button" data-action="confirmVote"${confirmDisabled ? ' disabled' : ''}>确认投票</button>
       <p class="hint">选中一名候选人后确认；不能投给自己，也不能改票。</p>
